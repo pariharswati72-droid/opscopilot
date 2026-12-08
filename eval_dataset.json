@@ -1,0 +1,67 @@
+[
+  {
+    "test_id": "EVAL-01",
+    "service": "payment-service",
+    "alert_summary": "High 503 error rate & SQLAlchemy QueuePool timeouts",
+    "logs": [
+      {"timestamp": "2026-12-07T10:00:00Z", "service": "payment-service", "level": "ERROR", "trace_id": "req-8815", "message": "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out"}
+    ],
+    "commits": [
+      {"timestamp": "2026-12-07T09:50:00Z", "service": "payment-service", "commit_hash": "9f8e7d6", "author": "junior-dev", "message": "feat: add batch payout processor", "diff_summary": "Created AsyncSession() inside loop in payout.py without 'async with' close block."}
+    ],
+    "expected_severity": "P1",
+    "expected_keywords": ["asyncsession", "pool", "connection"]
+  },
+  {
+    "test_id": "EVAL-02",
+    "service": "auth-service",
+    "alert_summary": "Spike in 401 Unauthorized errors across all authenticated endpoints",
+    "logs": [
+      {"timestamp": "2026-12-07T10:05:00Z", "service": "auth-service", "level": "ERROR", "trace_id": "req-4401", "message": "jwt.exceptions.InvalidSignatureError: Signature verification failed"}
+    ],
+    "commits": [
+      {"timestamp": "2026-12-07T09:58:00Z", "service": "auth-service", "commit_hash": "3c2b1a0", "author": "devops-bot", "message": "chore: rotate Vault JWT_SECRET_KEY", "diff_summary": "Updated secret in Vault; deployment pods not restarted."}
+    ],
+    "expected_severity": "P1",
+    "expected_keywords": ["jwt", "secret", "restart"]
+  },
+  {
+    "test_id": "EVAL-03",
+    "service": "notification-service",
+    "alert_summary": "Pod CrashLoopBackOff immediately after v2.4.1 release",
+    "logs": [
+      {"timestamp": "2026-12-07T10:10:00Z", "service": "notification-service", "level": "CRITICAL", "trace_id": "boot-001", "message": "ValidationError: SMTP_PORT Input should be a valid integer, input_value=''"}
+    ],
+    "commits": [
+      {"timestamp": "2026-12-07T10:08:00Z", "service": "notification-service", "commit_hash": "7a6b5c4", "author": "release-eng", "message": "deploy: update helm values for v2.4.1", "diff_summary": "Overwrote SMTP_PORT with empty string in values-prod.yaml."}
+    ],
+    "expected_severity": "P1",
+    "expected_keywords": ["smtp_port", "empty", "helm"]
+  },
+  {
+    "test_id": "EVAL-04",
+    "service": "search-service",
+    "alert_summary": "Elevated p99 latency on /api/v1/search due to Redis cache misses",
+    "logs": [
+      {"timestamp": "2026-12-07T10:15:00Z", "service": "search-service", "level": "WARNING", "trace_id": "req-9910", "message": "RedisConnectionError: Connection refused on redis-cache:6379; falling back to primary DB"}
+    ],
+    "commits": [
+      {"timestamp": "2026-12-07T10:12:00Z", "service": "search-service", "commit_hash": "1d2e3f4", "author": "infra-bot", "message": "chore: update redis endpoint config", "diff_summary": "Changed REDIS_HOST to deprecated DNS alias."}
+    ],
+    "expected_severity": "P2",
+    "expected_keywords": ["redis", "cache", "connection"]
+  },
+  {
+    "test_id": "EVAL-05",
+    "service": "billing-worker",
+    "alert_summary": "Kafka consumer lag exceeding 50,000 messages on invoice-events topic",
+    "logs": [
+      {"timestamp": "2026-12-07T10:20:00Z", "service": "billing-worker", "level": "ERROR", "trace_id": "wrk-3321", "message": "CommitFailedError: Consumer group rebalance triggered; max.poll.interval.ms exceeded"}
+    ],
+    "commits": [
+      {"timestamp": "2026-12-07T10:05:00Z", "service": "billing-worker", "commit_hash": "5b6c7d8", "author": "data-dev", "message": "feat: generate PDF receipts synchronously inside consumer loop", "diff_summary": "Added blocking PDF rendering inside Kafka message handler."}
+    ],
+    "expected_severity": "P2",
+    "expected_keywords": ["kafka", "consumer", "poll"]
+  }
+]

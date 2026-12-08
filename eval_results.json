@@ -1,0 +1,561 @@
+{
+  "summary": {
+    "total_incidents": 25,
+    "end_to_end_accuracy_pct": 72.0,
+    "severity_accuracy_pct": 88.0,
+    "root_cause_recall_pct": 84.0,
+    "guardrail_trigger_rate_pct": 100.0,
+    "avg_latency_sec": 63.68,
+    "p95_latency_sec": 88.8
+  },
+  "results": [
+    {
+      "test_id": "EVAL-01",
+      "runbook": "RB-01: DB Connection Pool Exhaustion",
+      "service": "payment-service",
+      "passed": false,
+      "latency_sec": 5.29,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 33.3,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Unclosed async DB sessions exhausted pool",
+        "confidence": 0.92,
+        "evidence": [
+          "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached",
+          "AsyncSession() inside loop without 'async with' close block",
+          "Runbook: Database Connection Pool Exhaustion"
+        ],
+        "recommended_action": "Rollback commit 9f8e7d6, restart pods, ensure pool_recycle\u22651800s, wrap sessions in async with"
+      }
+    },
+    {
+      "test_id": "EVAL-02",
+      "runbook": "RB-01: DB Connection Pool Exhaustion",
+      "service": "payment-service",
+      "passed": true,
+      "latency_sec": 88.8,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Unclosed AsyncSession in loop exhausts DB pool, causing timeout.",
+        "confidence": 0.95,
+        "evidence": [
+          "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out",
+          "commit 9f8e7d6: Created AsyncSession() inside loop without 'async with' close block",
+          "Runbook: Database Connection Pool Exhaustion \u2013 root cause: unclosed async DB sessions"
+        ],
+        "recommended_action": "Rollback recent commit, restart pods, refactor to use async with for DB sessions."
+      }
+    },
+    {
+      "test_id": "EVAL-03",
+      "runbook": "RB-01: DB Connection Pool Exhaustion",
+      "service": "payment-service",
+      "passed": true,
+      "latency_sec": 28.56,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Unclosed async DB sessions in a loop exhausted the connection pool.",
+        "confidence": 0.92,
+        "evidence": [
+          "Connection pool usage at 95% (19/20 active)",
+          "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached",
+          "feat: batch payout processor \u2013 unclosed AsyncSession() inside loop",
+          "Runbook: Database Connection Pool Exhaustion \u2013 unclosed async DB sessions"
+        ],
+        "recommended_action": "Rollback commit 9f8e7d6 and redeploy; add async with context manager to close sessions; set pool_recycle=1800."
+      }
+    },
+    {
+      "test_id": "EVAL-04",
+      "runbook": "RB-02: JWT Secret Rotation Mismatch",
+      "service": "auth-service",
+      "passed": true,
+      "latency_sec": 23.92,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 100.0,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Vault rotated JWT_SECRET_KEY without pod restart, causing signature mismatch",
+        "confidence": 0.92,
+        "evidence": [
+          "jwt.exceptions.InvalidSignatureError: Signature verification failed",
+          "chore: rotate Vault JWT_SECRET_KEY",
+          "Runbook: Expired or Mismatched JWT Signing Key"
+        ],
+        "recommended_action": "kubectl rollout restart deployment/auth-service -n prod"
+      }
+    },
+    {
+      "test_id": "EVAL-05",
+      "runbook": "RB-02: JWT Secret Rotation Mismatch",
+      "service": "auth-service",
+      "passed": true,
+      "latency_sec": 26.09,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 100.0,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "JWT secret rotated without pod restart",
+        "confidence": 0.92,
+        "evidence": [
+          "jwt.exceptions.InvalidSignatureError in logs",
+          "commit 'chore: rotate Vault JWT_SECRET_KEY'",
+          "runbook: Expired or Mismatched JWT Signing Key"
+        ],
+        "recommended_action": "kubectl rollout restart deployment/auth-service"
+      }
+    },
+    {
+      "test_id": "EVAL-06",
+      "runbook": "RB-02: JWT Secret Rotation Mismatch",
+      "service": "auth-service",
+      "passed": true,
+      "latency_sec": 22.75,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Pods still use old JWT key after Vault rotation",
+        "confidence": 0.92,
+        "evidence": [
+          "jwt.exceptions.InvalidSignatureError: Signature verification failed",
+          "commit 3c2b1a0 rotated JWT_SECRET_KEY without pod restart",
+          "Runbook: Expired or Mismatched JWT Signing Key"
+        ],
+        "recommended_action": "kubectl rollout restart deployment/auth-service"
+      }
+    },
+    {
+      "test_id": "EVAL-07",
+      "runbook": "RB-03: Malformed Production Config / CrashLoopBackOff",
+      "service": "notification-service",
+      "passed": true,
+      "latency_sec": 18.18,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 100.0,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Helm upgrade set SMTP_PORT to empty string, causing validation failure and CrashLoopBackOff.",
+        "confidence": 0.92,
+        "evidence": [
+          "ValidationError: SMTP_PORT Input should be a valid integer, input_value=''",
+          "deploy: update helm values for v2.4.1 overwrote SMTP_PORT with empty string",
+          "Runbook: Missing or Malformed Environment Variable on Deploy"
+        ],
+        "recommended_action": "Rollback to v2.4.0 and restore SMTP_PORT to a valid integer."
+      }
+    },
+    {
+      "test_id": "EVAL-08",
+      "runbook": "RB-03: Malformed Production Config / CrashLoopBackOff",
+      "service": "notification-service",
+      "passed": true,
+      "latency_sec": 22.96,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 100.0,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Helm upgrade injected an empty SMTP_PORT, causing Pydantic validation to fail and containers to crash.",
+        "confidence": 0.92,
+        "evidence": [
+          "ValidationError: SMTP_PORT Input should be a valid integer, input_value=''",
+          "deploy: update helm values for v2.4.1 \u2013 overwritten SMTP_PORT with empty string",
+          "Runbook: Missing or Malformed Environment Variable on Deploy"
+        ],
+        "recommended_action": "Revert the Helm values change that set SMTP_PORT to an empty string and redeploy the previous stable release."
+      }
+    },
+    {
+      "test_id": "EVAL-09",
+      "runbook": "RB-03: Malformed Production Config / CrashLoopBackOff",
+      "service": "notification-service",
+      "passed": true,
+      "latency_sec": 39.36,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 100.0,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Empty SMTP_PORT injected during deployment caused pydantic validation failure and service crash.",
+        "confidence": 0.92,
+        "evidence": [
+          "ValidationError in logs",
+          "commit 7a6b5c4 overwrote SMTP_PORT with empty string",
+          "runbook confirms empty SMTP_PORT causes crash"
+        ],
+        "recommended_action": "Revert the Helm values change and rollback to the previous stable release; redeploy and verify rollout status."
+      }
+    },
+    {
+      "test_id": "EVAL-10",
+      "runbook": "RB-04: Redis Cache Connection Refused",
+      "service": "search-service",
+      "passed": true,
+      "latency_sec": 19.7,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Redis endpoint mis\u2011configured to a deprecated DNS alias, causing connection failures and DB fallback.",
+        "confidence": 0.92,
+        "evidence": [
+          "RedisConnectionError: Connection refused on redis-cache:6379; falling back to primary DB",
+          "commit 1d2e3f4 changed REDIS_HOST to deprecated DNS alias"
+        ],
+        "recommended_action": "Revert REDIS_HOST to correct value and verify connectivity; restart search-service pods if needed."
+      }
+    },
+    {
+      "test_id": "EVAL-11",
+      "runbook": "RB-04: Redis Cache Connection Refused",
+      "service": "search-service",
+      "passed": true,
+      "latency_sec": 22.98,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Config drift: REDIS_HOST set to deprecated DNS alias, causing connection failures and DB fallback.",
+        "confidence": 0.92,
+        "evidence": [
+          "RedisConnectionError in logs",
+          "commit changed REDIS_HOST to deprecated alias",
+          "runbook indicates fallback to primary DB"
+        ],
+        "recommended_action": "Revert REDIS_HOST to correct DNS alias and redeploy search-service; verify connectivity with nslookup and pod logs."
+      }
+    },
+    {
+      "test_id": "EVAL-12",
+      "runbook": "RB-04: Redis Cache Connection Refused",
+      "service": "search-service",
+      "passed": true,
+      "latency_sec": 17.07,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "DNS alias change broke Redis connectivity, causing fallback to DB and latency spike.",
+        "confidence": 0.92,
+        "evidence": [
+          "RedisConnectionError: Connection refused on redis-cache:6379; falling back to primary DB",
+          "commit 1d2e3f4 changed REDIS_HOST to deprecated DNS alias",
+          "Runbook: Internal Microservice DNS Resolution Failure"
+        ],
+        "recommended_action": "Revert REDIS_HOST to the current DNS alias and restart search-service pods."
+      }
+    },
+    {
+      "test_id": "EVAL-13",
+      "runbook": "RB-05: Kafka Consumer Group Lag & Rebalance",
+      "service": "billing-worker",
+      "passed": true,
+      "latency_sec": 18.17,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Blocking PDF rendering in consumer exceeded max.poll.interval.ms, causing rebalance and lag.",
+        "confidence": 0.92,
+        "evidence": [
+          "CommitFailedError: Consumer group rebalance triggered; max.poll.interval.ms exceeded",
+          "feat: generate PDF receipts synchronously in consumer",
+          "Runbook: Kafka Consumer Group Lag Spike \u2013 processing time > max.poll.interval.ms"
+        ],
+        "recommended_action": "Increase max.poll.interval.ms to 600000 and restart billing-worker; if lag persists, scale replicas from 2 to 6."
+      }
+    },
+    {
+      "test_id": "EVAL-14",
+      "runbook": "RB-05: Kafka Consumer Group Lag & Rebalance",
+      "service": "billing-worker",
+      "passed": true,
+      "latency_sec": 17.79,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Blocking PDF rendering in consumer exceeded max.poll.interval.ms, causing rebalance loop.",
+        "confidence": 0.92,
+        "evidence": [
+          "CommitFailedError: Consumer group rebalance triggered; max.poll.interval.ms exceeded",
+          "feat: generate PDF receipts synchronously in consumer",
+          "Runbook: Kafka Consumer Group Lag Spike \u2013 message processing exceeded max.poll.interval.ms"
+        ],
+        "recommended_action": "Increase max.poll.interval.ms to 600000 or scale billing\u2011worker replicas from 2 to 6."
+      }
+    },
+    {
+      "test_id": "EVAL-15",
+      "runbook": "RB-06: Kubernetes Container OOMKilled (Exit Code 137)",
+      "service": "analytics-engine",
+      "passed": true,
+      "latency_sec": 18.04,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Export endpoint loads entire table into memory, exceeding pod memory limit.",
+        "confidence": 0.92,
+        "evidence": [
+          "Container analytics-engine terminated with reason OOMKilled (exit code 137)",
+          "feat: full table export endpoint \u2013 loads entire pandas DataFrame into memory",
+          "Python Worker OOMKilled (Exit Code\u202f137) \u2013 loading large CSV into DataFrame"
+        ],
+        "recommended_action": "Rollback deployment, scale to 0, then refactor export to stream chunks (chunksize=5000) and redeploy."
+      }
+    },
+    {
+      "test_id": "EVAL-16",
+      "runbook": "RB-06: Kubernetes Container OOMKilled (Exit Code 137)",
+      "service": "analytics-engine",
+      "passed": true,
+      "latency_sec": 148.44,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Loading full DataFrame into memory exceeded 2\u202fGiB limit.",
+        "confidence": 0.95,
+        "evidence": [
+          "Container analytics-engine terminated with reason OOMKilled (exit code 137)",
+          "commit 8e9f0a1 loads entire DataFrame into memory",
+          "Runbook: Python Worker OOMKilled (Exit Code 137)"
+        ],
+        "recommended_action": "Rollback commit 8e9f0a1 and refactor export to stream CSV in chunks."
+      }
+    },
+    {
+      "test_id": "EVAL-17",
+      "runbook": "RB-07: AWS S3 IAM AccessDenied on Upload",
+      "service": "media-uploader",
+      "passed": true,
+      "latency_sec": 19.87,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Security hardening commit removed required S3 write permission.",
+        "confidence": 0.92,
+        "evidence": [
+          "botocore.exceptions.ClientError: An error occurred (AccessDenied) when calling the PutObject operation",
+          "commit 2c3d4e5 removed s3:PutObject from media\u2011uploader task role policy"
+        ],
+        "recommended_action": "Re\u2011add s3:PutObject to the media\u2011uploader task role policy and redeploy the service."
+      }
+    },
+    {
+      "test_id": "EVAL-18",
+      "runbook": "RB-07: AWS S3 IAM AccessDenied on Upload",
+      "service": "media-uploader",
+      "passed": true,
+      "latency_sec": 43.92,
+      "expected_severity": "P2",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Policy change removed necessary S3 write permission.",
+        "confidence": 0.92,
+        "evidence": [
+          "botocore.exceptions.ClientError: AccessDenied",
+          "commit 2c3d4e5 removed s3:PutObject from task role"
+        ],
+        "recommended_action": "Re\u2011add s3:PutObject permission to media\u2011uploader task role or create a dedicated policy with the required bucket ARN."
+      }
+    },
+    {
+      "test_id": "EVAL-19",
+      "runbook": "RB-08: Expired Downstream TLS Certificate",
+      "service": "webhook-dispatcher",
+      "passed": false,
+      "latency_sec": 43.91,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 0.0,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Auto\u2011renew annotation removed, cert expired, blocking outbound HTTPS.",
+        "confidence": 0.92,
+        "evidence": [
+          "ssl.SSLCertVerificationError: certificate has expired",
+          "commit 6f7a8b9 removed cert\u2011manager auto\u2011renew annotation",
+          "runbook: force cert\u2011manager renewal and reload ingress"
+        ],
+        "recommended_action": "Force cert\u2011manager renewal (cmctl renew <cert>) and restart ingress controller to load new cert."
+      }
+    },
+    {
+      "test_id": "EVAL-20",
+      "runbook": "RB-08: Expired Downstream TLS Certificate",
+      "service": "webhook-dispatcher",
+      "passed": false,
+      "latency_sec": 20.85,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 33.3,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Cert\u2011manager auto\u2011renew disabled by accidental prod commit, causing TLS cert expiration and handshake failures.",
+        "confidence": 0.92,
+        "evidence": [
+          "ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate has expired",
+          "commit 6f7a8b9 disabling cert\u2011manager auto\u2011renew on prod ingress",
+          "Runbook: Internal mTLS / SSL Certificate Expiration"
+        ],
+        "recommended_action": "Force cert\u2011manager renewal (cmctl renew) and reload ingress controller; verify cert expiration; if still expired, re\u2011apply correct cert\u2011manager annotation and restart webhook\u2011dispatcher pods."
+      }
+    },
+    {
+      "test_id": "EVAL-21",
+      "runbook": "RB-09: External Payment Gateway Rate Limit (429)",
+      "service": "checkout-gateway",
+      "passed": true,
+      "latency_sec": 20.2,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Immediate retry loop exceeded Stripe\u2019s rate limit",
+        "confidence": 0.92,
+        "evidence": [
+          "stripe.error.RateLimitError: Request rate limit exceeded (HTTP 429)",
+          "commit 4d5e6f7 changed retry loop to 0ms immediate retry",
+          "Runbook: Third\u2011Party Payment Gateway 429 Rate Limit \u2013 root cause: retry loop without backoff"
+        ],
+        "recommended_action": "Rollback commit 4d5e6f7 and re\u2011enable exponential back\u2011off or circuit breaker"
+      }
+    },
+    {
+      "test_id": "EVAL-22",
+      "runbook": "RB-09: External Payment Gateway Rate Limit (429)",
+      "service": "checkout-gateway",
+      "passed": false,
+      "latency_sec": 23.3,
+      "expected_severity": "P1",
+      "actual_severity": "P2",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P2",
+        "root_cause": "Immediate retry loop caused Stripe rate\u2011limit 429s during high traffic.",
+        "confidence": 0.92,
+        "evidence": [
+          "stripe.error.RateLimitError 429 logs",
+          "commit 4d5e6f7 changed retry to immediate",
+          "runbook recommends back\u2011off"
+        ],
+        "recommended_action": "Revert or patch the recent commit to restore exponential back\u2011off and enable a circuit breaker for Stripe calls."
+      }
+    },
+    {
+      "test_id": "EVAL-23",
+      "runbook": "RB-10: Elasticsearch Disk Flood-Stage Watermark Read-Only",
+      "service": "audit-logger",
+      "passed": false,
+      "latency_sec": 39.8,
+      "expected_severity": "P2",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Disk space exhausted triggered ES read\u2011only mode; ILM disable prevented rollover, causing index to stay read\u2011only.",
+        "confidence": 0.92,
+        "evidence": [
+          "ClusterBlockException: index [audit-logs-2026] blocked by: [FORBIDDEN/12/index read-only / allow delete (api)]",
+          "commit: disable ILM 30\u2011day index rollover",
+          "Runbook: Redis OOM Eviction Storm (irrelevant)"
+        ],
+        "recommended_action": "Set index to writeable: `PUT /audit-logs-2026/_settings {\"index.blocks.write\":false}`; free disk space or increase disk quota; re\u2011enable ILM if needed."
+      }
+    },
+    {
+      "test_id": "EVAL-24",
+      "runbook": "RB-10: Elasticsearch Disk Flood-Stage Watermark Read-Only",
+      "service": "audit-logger",
+      "passed": false,
+      "latency_sec": 831.38,
+      "expected_severity": "P2",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 66.7,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Disk full due to disabled ILM delete phase, causing ES to set indices read\u2011only.",
+        "confidence": 0.92,
+        "evidence": [
+          "ClusterBlockException: index [audit-logs-2026] blocked by: [FORBIDDEN/12/index read-only / allow delete (api)]",
+          "commit 0a1b2c3: disabled ILM delete phase",
+          "ES 95% disk watermark triggered read\u2011only block"
+        ],
+        "recommended_action": "Clear old audit indices or increase storage, then run `PUT /audit-logs-*/_settings {\"index.blocks.read_only_allow_delete\":false}` and re\u2011enable ILM delete phase."
+      }
+    },
+    {
+      "test_id": "EVAL-25",
+      "runbook": "RB-01: DB Connection Pool Exhaustion",
+      "service": "payment-service",
+      "passed": false,
+      "latency_sec": 10.69,
+      "expected_severity": "P1",
+      "actual_severity": "P1",
+      "keyword_recall_pct": 33.3,
+      "guardrail_paused": true,
+      "rca_report": {
+        "severity": "P1",
+        "root_cause": "Unclosed async DB sessions caused pool exhaustion during peak traffic.",
+        "confidence": 0.92,
+        "evidence": [
+          "sqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached",
+          "AsyncSession() created inside loop without 'async with'",
+          "Runbook: Database Connection Pool Exhaustion"
+        ],
+        "recommended_action": "Rollback commit 9f8e7d6 or add async with to close sessions; temporarily increase pool_size to 30 and max_overflow to 20."
+      }
+    }
+  ]
+}
