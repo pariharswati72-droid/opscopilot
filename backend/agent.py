@@ -20,8 +20,7 @@ class AgentState(TypedDict):
     action_result: Optional[str]
 
 
-llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0, max_tokens=512, max_retries=3)
-
+llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0, max_retries=3)
 llm_with_tools = llm.bind_tools(TOOLS)
 structured_llm = llm.with_structured_output(RCAReport)
 
