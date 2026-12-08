@@ -1,8 +1,8 @@
 import streamlit as st
 import requests
 import uuid
-
-API_URL = "http://127.0.0.1:8000"
+import os
+API_URL = os.getenv("API_URL", "https://onrender.com")
 
 st.set_page_config(page_title="OpsCopilot — Incident Triage", page_icon="🚨", layout="wide")
 st.title("🚨 OpsCopilot — Autonomous Incident Triage & HITL Guardrails")
