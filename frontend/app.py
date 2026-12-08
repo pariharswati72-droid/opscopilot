@@ -1,76 +1,90 @@
-import streamlit as st
-import requests
-import uuid
 import os
-API_URL = os.getenv("API_URL", "https://onrender.com")
+import requests
+import streamlit as st
 
-st.set_page_config(page_title="OpsCopilot — Incident Triage", page_icon="🚨", layout="wide")
-st.title("🚨 OpsCopilot — Autonomous Incident Triage & HITL Guardrails")
+API_URL = os.getenv("API_URL", "https://onrender.com").rstrip("/")
 
-col1, col2 = st.columns([1, 2])
+st.set_page_config(page_title="OpsCopilot SRE Agent", page_icon="🚨", layout="wide")
+st.title("🚨 OpsCopilot — Autonomous Incident Triage & Guardrails")
+st.caption("Multi-Tool LangGraph SRE Agent with ChromaDB Runbook RAG & Human-in-the-Loop Remediation Gate")
 
-with col1:
-    st.subheader("1. Simulate Production Incident")
-    scenario = st.selectbox(
-        "Choose Failure Scenario",
-        options=["db_pool", "jwt_expired", "bad_config"],
-        format_func=lambda x: {
-            "db_pool": "DB Connection Pool Exhaustion (payment-service)",
-            "jwt_expired": "Expired JWT Signing Secret (auth-service)",
-            "bad_config": "Malformed Env Config on Deploy (notification-service)"
-        }[x]
-    )
+if "triage_data" not in st.session_state:
+    st.session_state.triage_data = None
+if "final_action" not in st.session_state:
+    st.session_state.final_action = None
 
-    if st.button("🔥 Trigger Incident & Run Agent", type="primary", use_container_width=True):
-        with st.spinner("1/2 Generating failure logs & commit diffs..."):
-            sim_res = requests.post(f"{API_URL}/simulate", json={"scenario": scenario}).json()
-        
-        alert_id = f"INC-{uuid.uuid4().hex[:6].upper()}"
-        triage_payload = {
-            "alert_id": alert_id,
-            "service": sim_res["service"],
-            "error_summary": sim_res["alert_summary"]
-        }
-        
-        with st.spinner("2/2 Agent inspecting logs, Git commits, and runbooks..."):
-            triage_res = requests.post(f"{API_URL}/triage", json=triage_payload).json()
-            st.session_state["current_incident"] = triage_res
-            st.session_state["final_outcome"] = None
+col_left, col_right = st.columns([1, 2], gap="large")
 
-with col2:
-    st.subheader("2. Root-Cause Analysis & Human Approval Gate")
-    
-    if "current_incident" in st.session_state:
-        data = st.session_state["current_incident"]
-        rca = data["rca_report"]
-        
-        # Top metrics row
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Incident ID", data["alert_id"])
-        m2.metric("Severity", rca["severity"])
-        m3.metric("Agent Confidence", f"{int(rca['confidence'] * 100)}%")
-        
-        st.error(f"**Root Cause:** {rca['root_cause']}")
-        st.info(f"**Proposed Action:** {rca['recommended_action']}")
-        
-        with st.expander("🔍 Inspect Evidence Collected by Tools"):
-            for item in rca["evidence"]:
-                st.markdown(f"- {item}")
+with col_left:
+    st.subheader("1. Simulate Production Alert")
+    scenario_map = {
+        "DB Connection Pool Exhaustion (payment-service)": "db_pool",
+        "JWT Secret Rotation Mismatch (auth-service)": "jwt_expired",
+        "Bad Helm Config CrashLoopBackOff (notification-service)": "bad_config",
+    }
+    choice = st.selectbox("Select Failure Scenario", list(scenario_map.keys()))
 
-        st.divider()
-        st.warning("⏸️ **Human-in-the-Loop Safety Gate:** Agent execution is paused. Approve to open P1 ticket / execute remediation.")
-        
-        btn_col1, btn_col2 = st.columns(2)
-        with btn_col1:
-            if st.button("✅ Approve & Execute Fix", type="primary", use_container_width=True):
-                res = requests.post(f"{API_URL}/approve", json={"alert_id": data["alert_id"], "approved": True}).json()
-                st.session_state["final_outcome"] = res["action_result"]
-        with btn_col2:
-            if st.button("❌ Reject Action", use_container_width=True):
-                res = requests.post(f"{API_URL}/approve", json={"alert_id": data["alert_id"], "approved": False}).json()
-                st.session_state["final_outcome"] = res["action_result"]
+    if st.button("🚨 Trigger Incident & Run Agent", type="primary", use_container_width=True):
+        st.session_state.final_action = None
+        with st.spinner("Waking up Render API & running OpsCopilot agent (may take ~45s on first request)..."):
+            try:
+                res = requests.post(
+                    f"{API_URL}/api/incident/trigger",
+                    json={"scenario": scenario_map[choice]},
+                    timeout=90,
+                )
+                if not res.ok:
+                    st.error(f"Backend error ({res.status_code}): {res.text[:300]}")
+                    st.stop()
+                st.session_state.triage_data = res.json()
+            except Exception as e:
+                st.error(f"Connection failed: {e}")
+                st.stop()
 
-        if st.session_state.get("final_outcome"):
-            st.success(st.session_state["final_outcome"])
+with col_right:
+    st.subheader("2. Root-Cause Analysis & Safety Gate")
+    data = st.session_state.triage_data
+
+    if not data:
+        st.info("Select an incident scenario on the left and click **Trigger Incident & Run Agent**.")
     else:
-        st.info("👈 Select a failure scenario on the left and click **Trigger Incident & Run Agent** to begin.")
+        rca = data["rca_report"]
+        inc = data["incident"]
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Incident ID", inc["incident_id"])
+        m2.metric("Severity", rca["severity"])
+        m3.metric("Confidence", f"{int(rca['confidence'] * 100)}%")
+
+        st.markdown(f"**Affected Service:** `{rca['service']}` | **Suspected Commit:** `{rca['suspected_commit']}`")
+        st.error(f"**Root Cause:** {rca['root_cause']}")
+        st.success(f"**Recommended Action:** {rca['recommended_action']}")
+
+        with st.expander("🔍 Inspect Evidence Collected by Tools"):
+            st.markdown("**Recent Logs**")
+            st.json(inc["logs"])
+            st.markdown("**Recent Commits**")
+            st.json(inc["commits"])
+
+        if data.get("awaiting_approval") and not st.session_state.final_action:
+            st.warning("⚠️ **Human-in-the-Loop Guardrail Active:** Agent paused prior to executing production remediation.")
+            b1, b2 = st.columns(2)
+            if b1.button("✅ Approve & Execute Fix", type="primary", use_container_width=True):
+                r = requests.post(
+                    f"{API_URL}/api/incident/approve",
+                    json={"thread_id": data["thread_id"], "decision": "approve"},
+                    timeout=90,
+                )
+                st.session_state.final_action = r.json()["action_result"]
+                st.rerun()
+            if b2.button("❌ Reject Action", use_container_width=True):
+                r = requests.post(
+                    f"{API_URL}/api/incident/approve",
+                    json={"thread_id": data["thread_id"], "decision": "reject"},
+                    timeout=90,
+                )
+                st.session_state.final_action = r.json()["action_result"]
+                st.rerun()
+
+        if st.session_state.final_action:
+            st.info(st.session_state.final_action)
